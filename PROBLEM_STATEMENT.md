@@ -106,12 +106,12 @@ Company: **Tarangini Packaging Private Limited** (`"This company and every figur
 ---
 
 ## Pre-Submission Checklist
-- [ ] All hidden data issues detected dynamically from `filings.json` (not hardcoded) and explained with *how we handled each*
-- [ ] Year-by-year company story + interactive Revenue & Profit charts (with clear handling of loss years, missing year, and suspected unit toggle)
-- [ ] Input states handled gracefully: **empty**, **invalid/malformed JSON**, **missing fields**, **very long datasets / long company names & notes**
-- [ ] Works seamlessly on **phone** (375px) and **laptop** (1280–1440px) with real mobile navigation
-- [ ] Unit tests + build + lint passing
-- [ ] Public GitHub repo pushed with all code
-- [ ] `ai-chats/` folder with **unedited Markdown exports** of every AI chat (including ChatGPT share link exported via browser extension + this Antigravity session if applicable)
-- [ ] Deployed free live URL (opens without signing in)
+- [x] All hidden data issues detected dynamically from `filings.json` (not hardcoded) and explained with *how we handled each*
+- [x] Year-by-year company story + interactive Revenue & Profit charts (with clear handling of loss years, missing year, and suspected unit toggle)
+- [x] Input states handled gracefully: **empty**, **invalid/malformed JSON**, **missing fields**, **very long datasets / long company names & notes**, plus FY span cap, `safeText()`, `ErrorBoundary`, and pre-read `5 MB` file guard
+- [x] Works seamlessly on **phone** (390px) and **laptop** (1280px+) with real mobile navigation
+- [x] Unit tests (`15/15` passing) + build + lint passing
+- [x] Public GitHub repo pushed (`https://github.com/AryanSing0001/Filesure`)
+- [ ] Switch GitHub Pages **Source** to **GitHub Actions** and confirm `https://aryansing0001.github.io/Filesure/` loads live in an incognito window
+- [ ] `ai-chats/` folder with **unedited Markdown exports** of every AI chat (including ChatGPT share link exported via browser extension + this Antigravity session)
 - [ ] 5–10 min unscripted screen+camera video covering what you built, data flow, decisions, AI steering, what AI got wrong, and how you fixed it

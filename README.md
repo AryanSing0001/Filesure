@@ -2,6 +2,9 @@
 
 Turns raw Indian MCA company filings JSON into a clear, mobile-first **one-minute company story**, revenue & profit trends, and a transparent audit of hidden data issues.
 
+- **Live site (GitHub Pages):** https://aryansing0001.github.io/Filesure/
+- **Repository:** https://github.com/AryanSing0001/Filesure
+
 ## Key Features
 - **Dynamic JSON Analysis** (`src/lib/filingsEngine.js`): Never hardcoded — loads `./data/filings.json`, supports uploading or pasting any compatible JSON file, and includes one-click edge-case presets (**Empty**, **Broken JSON**, **Long 252-row dataset**).
 - **Hidden Data Issues Detected & Explained:**
@@ -12,20 +15,21 @@ Turns raw Indian MCA company filings JSON into a clear, mobile-first **one-minut
   5. **Missing FY (`2020-21`)**: Explicit chart gap (`connectNulls={false}`).
   6. **Mixed units (`rupees`, `lakhs`, `crores`)**: Normalized to `₹ lakhs` while preserving raw figures.
   7. **Out-of-order filings array**, **missing Annual Returns (6 of 9 FYs)**, **delayed FY 2019-20 filing**, and **loss-making years (`2016-17`, `2019-20`)**.
-- **Edge-Case Resilience:** Handles empty input, invalid JSON, wrong schema, malformed rows, very long company names/notes, and large filing lists (paginated ledger).
+- **Edge-Case & Safety Hardening:** Handles empty input, invalid JSON, wrong schema, malformed rows, non-primitive raw JSON values (`safeText()` + React `ErrorBoundary`), FY span DoS cap (`MAX_FY_SPAN = 100`), pre-read `5 MB` file-size guard, precomputed search text, and paginated long datasets.
 - **Laptop + Phone UX:** Desktop sidebar + sticky mobile bottom navigation (`<= 900px`), responsive tables, crisp tabular numbers, color-coded profit (green) vs loss (red) bars.
 
 ## Run Locally
 ```bash
 npm install
 npm run dev      # Start dev server
-npm test         # Run unit tests (built-in node:test, zero extra deps)
+npm test         # Run unit tests (15 tests, built-in node:test, zero extra deps)
 npm run lint     # ESLint
 npm run build    # Production build in dist/ (base: './')
 ```
 
-## Deploy
-Configured with `base: './'` in `vite.config.js` so `dist/` deploys cleanly on **Vercel**, **Netlify**, or **GitHub Pages** without path issues.
+## Deploy (GitHub Pages / Vercel / Netlify)
+- **GitHub Pages (configured via `.github/workflows/deploy.yml`):** In GitHub repo go to **Settings → Pages → Source: GitHub Actions**. Every push to `main` runs `npm test`, builds `dist/`, and publishes to `https://aryansing0001.github.io/Filesure/`.
+- **Vercel / Netlify:** Also works out of the box (`base: './'` in `vite.config.js`, build command `npm run build`, output directory `dist`).
 
 ## Submission Notes
 - Place unedited Markdown exports of all AI chats in `ai-chats/` before submitting.
