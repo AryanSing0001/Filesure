@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -188,6 +188,45 @@ function App() {
   const [severityFilter, setSeverityFilter] = useState('ALL')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [draftJson, setDraftJson] = useState('')
+  const drawerRef = useRef(null)
+  const loadBtnRef = useRef(null)
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined
+    const prevOverflow = document.body.style.overflow
+    const prevActive = document.activeElement
+    const fallbackBtn = loadBtnRef.current
+    document.body.style.overflow = 'hidden'
+    const focusables = () =>
+      drawerRef.current?.querySelectorAll('button, input, textarea, summary, [tabindex]:not([tabindex="-1"])') ?? []
+    const first = focusables()[0]
+    first?.focus?.()
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false)
+        return
+      }
+      if (e.key !== 'Tab') return
+      const list = [...focusables()].filter((el) => !el.disabled)
+      if (!list.length) return
+      const head = list[0]
+      const tail = list[list.length - 1]
+      if (e.shiftKey && document.activeElement === head) {
+        e.preventDefault()
+        tail.focus()
+      } else if (!e.shiftKey && document.activeElement === tail) {
+        e.preventDefault()
+        head.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = prevOverflow
+      ;(prevActive instanceof HTMLElement ? prevActive : fallbackBtn)?.focus?.()
+    }
+  }, [drawerOpen])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -280,6 +319,7 @@ function App() {
     setAdjustSuspectedUnit(false)
     setSearchQuery('')
     setFormFilter('ALL')
+    setShowSuperseded(true)
     setSeverityFilter('ALL')
     setActiveTab('overview')
     setDrawerOpen(false)
@@ -331,7 +371,12 @@ function App() {
     return parts.join(' ') || 'Summary derived directly from the supplied filings JSON.'
   }
 
-  const issueCount = analysis?.ok ? analysis.counts.issues : 0
+  const actionableIssueCount = analysis?.ok
+    ? analysis.severityCounts.HIGH + analysis.severityCounts.MEDIUM
+    : 0
+  const unitToggleLabel = analysis?.ok && analysis.hasSuspectedUnitMislabel
+    ? `If FY ${analysis.suspectedUnitMislabels.map((s) => s.fy.slice(2)).join(', ')} = Cr`
+    : 'Hypothetical Cr'
 
   return (
     <div className="app-shell">
@@ -354,12 +399,17 @@ function App() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={activeTab === tab.id ? 'page' : undefined}
                 className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
                 onClick={() => setActiveTab(tab.id)}
               >
                 <Icon size={18} />
                 <span>{tab.label}</span>
-                {tab.id === 'issues' && issueCount > 0 && <span className="nav-badge">{issueCount}</span>}
+                {tab.id === 'issues' && actionableIssueCount > 0 && (
+                  <span className="nav-badge" title={`${actionableIssueCount} high & medium issues`}>
+                    {actionableIssueCount}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -378,27 +428,34 @@ function App() {
         <header className="topbar">
           <div className="topbar-left">
             <div className="mobile-brand">
-              <Building2 size={19} color="#2563eb" />
+              <Building2 size={19} color="var(--primary-text)" />
               <span>FileSure</span>
+              {analysis?.ok && activeTab !== 'overview' && (
+                <span className="mobile-company" title={analysis.company}>
+                  · {analysis.company}
+                </span>
+              )}
             </div>
             <div className="breadcrumb">
               <span>Companies</span>
               <ChevronRight size={14} />
-              <strong>{analysis?.ok ? analysis.company : 'Load Filings'}</strong>
+              <strong title={analysis?.ok ? analysis.company : undefined}>
+                {analysis?.ok ? analysis.company : 'Load Filings'}
+              </strong>
             </div>
           </div>
 
           <div className="topbar-actions">
             {analysis?.ok && (
-              <label className="search-wrap" aria-label="Search filings">
+              <label className="search-wrap" aria-label="Search filings (press Enter to view ledger)">
                 <Search size={15} />
                 <input
                   type="search"
-                  placeholder="Search filings..."
+                  placeholder="Search filings (Enter)…"
                   value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    if (activeTab !== 'filings' && e.target.value.trim()) setActiveTab('filings')
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && searchQuery.trim()) setActiveTab('filings')
                   }}
                 />
               </label>
@@ -412,7 +469,7 @@ function App() {
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
-            <button type="button" className="btn" onClick={openDataDrawer}>
+            <button ref={loadBtnRef} type="button" className="btn" onClick={openDataDrawer}>
               <Upload size={15} />
               <span>Load JSON</span>
             </button>
@@ -422,7 +479,7 @@ function App() {
         <main className="content">
           <ErrorBoundary onReset={resetToSample}>
           {loading && (
-            <div className="panel state-card">
+            <div className="panel state-card" role="status" aria-live="polite">
               <h2>Loading company filings…</h2>
               <p>Parsing dates, normalizing units, and checking for hidden issues.</p>
             </div>
@@ -490,9 +547,7 @@ function App() {
                         </span>
                       </div>
                       {analysis.note && (
-                        <div className="flag-row" style={{ marginTop: 12 }}>
-                          <span className="pill">{analysis.note}</span>
-                        </div>
+                        <p className="note-text">{analysis.note}</p>
                       )}
                     </div>
 
@@ -546,7 +601,7 @@ function App() {
                       </div>
                       <div className="kpi-sub">
                         {analysis.latestReported?.marginPct !== null && analysis.latestReported?.marginPct !== undefined
-                          ? `${analysis.latestReported.marginPct}% net margin (FY ${analysis.latestReported.fy})`
+                          ? `${formatLakhsExact(analysis.latestReported.profitLakhs)} · ${analysis.latestReported.marginPct}% margin`
                           : 'Margin unavailable'}
                       </div>
                     </article>
@@ -594,13 +649,14 @@ function App() {
                       <div className="panel">
                         <div className="panel-head">
                           <div>
-                            <h3>Revenue over time</h3>
+                            <h2>Revenue over time</h2>
                             <p>Normalized to ₹ lakhs (gaps left blank, never guessed)</p>
                           </div>
                           {analysis.hasSuspectedUnitMislabel && (
                             <div className="toggle-group" role="group" aria-label="Unit assumption toggle">
                               <button
                                 type="button"
+                                aria-pressed={!adjustSuspectedUnit}
                                 className={`toggle-btn ${!adjustSuspectedUnit ? 'active' : ''}`}
                                 onClick={() => setAdjustSuspectedUnit(false)}
                               >
@@ -608,17 +664,18 @@ function App() {
                               </button>
                               <button
                                 type="button"
+                                aria-pressed={adjustSuspectedUnit}
                                 className={`toggle-btn ${adjustSuspectedUnit ? 'active' : ''}`}
                                 onClick={() => setAdjustSuspectedUnit(true)}
                               >
-                                If FY 23-24 = Cr
+                                {unitToggleLabel}
                               </button>
                             </div>
                           )}
                         </div>
                         <div className="chart-box">
                           <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={chartData} margin={{ top: 10, right: 24, left: 4, bottom: 4 }}>
+                            <AreaChart data={chartData} margin={{ top: 10, right: 24, left: 6, bottom: 4 }}>
                               <defs>
                                 <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
                                   <stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} />
@@ -626,8 +683,8 @@ function App() {
                                 </linearGradient>
                               </defs>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? '#25344f' : '#e2e8f0'} />
-                              <XAxis dataKey="fy" padding={{ left: 6, right: 12 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
-                              <YAxis tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={48} />
+                              <XAxis dataKey="fy" padding={{ left: 6, right: 12 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#526071' }} axisLine={false} tickLine={false} />
+                              <YAxis tickFormatter={(v) => v.toLocaleString('en-IN')} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#526071' }} axisLine={false} tickLine={false} width={54} />
                               <Tooltip content={<RevenueTooltip />} />
                               <Area
                                 type="monotone"
@@ -636,7 +693,22 @@ function App() {
                                 strokeWidth={2.5}
                                 fill="url(#revFill)"
                                 connectNulls={false}
-                                dot={{ r: 3.5, fill: '#2563eb' }}
+                                dot={(props) => {
+                                  const { cx, cy, payload, index } = props
+                                  if (cx == null || cy == null || payload?.displayRev === null) return null
+                                  const isFlagged = payload.suspectedUnitMislabel && !payload.isAdjusted
+                                  return (
+                                    <circle
+                                      key={payload.fy ?? index}
+                                      cx={cx}
+                                      cy={cy}
+                                      r={isFlagged ? 5 : 3.5}
+                                      fill={isFlagged ? '#d97706' : '#2563eb'}
+                                      stroke={theme === 'dark' ? '#111c30' : '#ffffff'}
+                                      strokeWidth={1.5}
+                                    />
+                                  )
+                                }}
                               />
                             </AreaChart>
                           </ResponsiveContainer>
@@ -646,17 +718,17 @@ function App() {
                       <div className="panel">
                         <div className="panel-head">
                           <div>
-                            <h3>Profit &amp; loss by year</h3>
+                            <h2>Profit &amp; loss by year</h2>
                             <p>Green = net profit, red = net loss (₹ lakhs)</p>
                           </div>
                           <span className="pill">₹ Lakhs</span>
                         </div>
                         <div className="chart-box">
                           <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={chartData} margin={{ top: 10, right: 18, left: 4, bottom: 4 }}>
+                            <BarChart data={chartData} margin={{ top: 10, right: 18, left: 6, bottom: 4 }}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? '#25344f' : '#e2e8f0'} />
-                              <XAxis dataKey="fy" padding={{ left: 4, right: 8 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
-                              <YAxis tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={44} />
+                              <XAxis dataKey="fy" padding={{ left: 4, right: 8 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#526071' }} axisLine={false} tickLine={false} />
+                              <YAxis tickFormatter={(v) => v.toLocaleString('en-IN')} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#526071' }} axisLine={false} tickLine={false} width={48} />
                               <ReferenceLine y={0} stroke="#94a3b8" />
                               <Tooltip content={<ProfitTooltip />} />
                               <Bar dataKey="displayProfit" radius={[4, 4, 0, 0]}>
@@ -780,18 +852,18 @@ function App() {
                     <div className="panel">
                       <div className="panel-head">
                         <div>
-                          <h3>Top data issues</h3>
+                          <h2>Top data issues</h2>
                           <p>Hidden problems found and how each was handled</p>
                         </div>
-                        <button type="button" className="btn btn-sm" onClick={() => setActiveTab('issues')}>
-                          View all ({analysis.counts.issues})
-                        </button>
                       </div>
                       <div className="issue-list issues-preview-list">
                         {analysis.issues.slice(0, 6).map((item) => (
                           <article className={`issue-card ${item.severity.toLowerCase()}`} key={item.id}>
                             <div className="issue-head">
-                              <h4>{item.title}</h4>
+                              <h4>
+                                <span className={`issue-dot ${item.severity.toLowerCase()}`} aria-hidden="true" />
+                                {item.title}
+                              </h4>
                               <span className={`pill ${item.severity.toLowerCase()}`}>{item.severity}</span>
                             </div>
                             <p className="issue-body">{item.evidence}</p>
@@ -799,14 +871,16 @@ function App() {
                           </article>
                         ))}
                       </div>
-                      {analysis.counts.issues > 6 && (
-                        <div className="panel-foot-cta">
-                          <span>+ {analysis.counts.issues - 6} more audit notes</span>
-                          <button type="button" className="btn btn-sm" onClick={() => setActiveTab('issues')}>
-                            Inspect all ({analysis.counts.issues})
-                          </button>
-                        </div>
-                      )}
+                      <div className="panel-foot-cta">
+                        <span>
+                          {analysis.counts.issues > 6
+                            ? `+ ${analysis.counts.issues - 6} more audit notes`
+                            : 'Full audit trail'}
+                        </span>
+                        <button type="button" className="btn btn-sm" onClick={() => setActiveTab('issues')}>
+                          View all ({analysis.counts.issues})
+                        </button>
+                      </div>
                     </div>
                   </section>
                 </>
@@ -816,13 +890,14 @@ function App() {
                 <section className="panel">
                   <div className="panel-head">
                     <div>
-                      <h3>Normalized financial performance</h3>
+                      <h1>Normalized financial performance</h1>
                       <p>All reported accounts converted to ₹ lakhs, preserving raw values and units</p>
                     </div>
                     {analysis.hasSuspectedUnitMislabel && (
-                      <div className="toggle-group">
+                      <div className="toggle-group" role="group" aria-label="Unit assumption toggle">
                         <button
                           type="button"
+                          aria-pressed={!adjustSuspectedUnit}
                           className={`toggle-btn ${!adjustSuspectedUnit ? 'active' : ''}`}
                           onClick={() => setAdjustSuspectedUnit(false)}
                         >
@@ -830,10 +905,11 @@ function App() {
                         </button>
                         <button
                           type="button"
+                          aria-pressed={adjustSuspectedUnit}
                           className={`toggle-btn ${adjustSuspectedUnit ? 'active' : ''}`}
                           onClick={() => setAdjustSuspectedUnit(true)}
                         >
-                          If FY 23-24 = Cr
+                          {unitToggleLabel}
                         </button>
                       </div>
                     )}
@@ -897,14 +973,14 @@ function App() {
                 <section className="panel">
                   <div className="panel-head">
                     <div>
-                      <h3>Chronological filings ledger</h3>
+                      <h1>Chronological filings ledger</h1>
                       <p>
                         Showing {Math.min(visibleFilingsCount, filteredFilings.length)} of {filteredFilings.length} filings (duplicates removed: {analysis.counts.duplicatesRemoved})
                       </p>
                     </div>
                   </div>
                   <div className="filter-row">
-                    <label className="search-wrap" style={{ display: 'flex', width: 'min(260px, 100%)' }}>
+                    <label className="search-wrap" aria-label="Filter filings" style={{ display: 'flex', width: 'min(260px, 100%)' }}>
                       <Search size={15} />
                       <input
                         type="search"
@@ -930,7 +1006,7 @@ function App() {
                         <option key={f} value={f}>{f}</option>
                       ))}
                     </select>
-                    <label className="meta-chip" style={{ fontSize: 12 }}>
+                    <label className="meta-chip checkbox-label" style={{ fontSize: 12 }}>
                       <input
                         type="checkbox"
                         checked={showSuperseded}
@@ -938,12 +1014,38 @@ function App() {
                       />
                       Show superseded
                     </label>
+                    {(searchQuery.trim() || formFilter !== 'ALL' || !showSuperseded) && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setSearchQuery('')
+                          setFormFilter('ALL')
+                          setShowSuperseded(true)
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </div>
 
                   {filteredFilings.length === 0 ? (
-                    <p style={{ color: 'var(--text-muted)', fontSize: 14, padding: '20px 0' }}>
-                      No filings match your search or filter.
-                    </p>
+                    <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+                      <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
+                        No filings match your search or filter.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setSearchQuery('')
+                          setFormFilter('ALL')
+                          setShowSuperseded(true)
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    </div>
                   ) : (
                     <>
                       <div className="table-wrap">
@@ -961,11 +1063,11 @@ function App() {
                           <tbody>
                             {filteredFilings.slice(0, visibleFilingsCount).map((f) => (
                               <tr key={`${f.id}-${f.rawIndex}`} className={f.status === 'superseded' ? 'superseded' : ''}>
-                                <td className="nowrap"><strong>{f.id}</strong></td>
+                                <td className="nowrap mono-id"><strong>{f.id}</strong></td>
                                 <td className="nowrap">
                                   {f.parsedDate.display}
                                   {f.parsedDate.format !== 'iso' && (
-                                    <div style={{ fontSize: 11, color: '#b45309' }}>Raw: {f.parsedDate.raw}</div>
+                                    <div style={{ fontSize: 11, color: 'var(--warning)' }}>Raw: {f.parsedDate.raw}</div>
                                   )}
                                 </td>
                                 <td className="nowrap">{f.form}</td>
@@ -973,7 +1075,7 @@ function App() {
                                 <td className="details-col">
                                   {f.form.toLowerCase() === 'accounts' && (
                                     <span>
-                                      Rev {safeText(f.raw.revenue) || '—'} / Profit {safeText(f.raw.profit) || '—'} <em>({safeText(f.raw.unit) || 'unknown'})</em>
+                                      Rev {typeof f.raw.revenue === 'number' ? f.raw.revenue.toLocaleString('en-IN') : safeText(f.raw.revenue) || '—'} / Profit {typeof f.raw.profit === 'number' ? f.raw.profit.toLocaleString('en-IN') : safeText(f.raw.profit) || '—'} <em>({safeText(f.raw.unit) || 'unknown'})</em>
                                     </span>
                                   )}
                                   {f.form.toLowerCase() === 'annual return' && <span>Shareholders: {safeText(f.raw.shareholders) || '—'}</span>}
@@ -1021,15 +1123,16 @@ function App() {
                 <section className="panel">
                   <div className="panel-head">
                     <div>
-                      <h3>Data quality audit ({analysis.counts.issues} items)</h3>
+                      <h1>Data quality audit ({analysis.counts.issues} items)</h1>
                       <p>Every anomaly found in the JSON, with evidence and exact handling decision</p>
                     </div>
                   </div>
-                  <div className="filter-row">
+                  <div className="filter-row" role="group" aria-label="Filter issues by severity">
                     {['ALL', 'HIGH', 'MEDIUM', 'INFO'].map((sev) => (
                       <button
                         key={sev}
                         type="button"
+                        aria-pressed={severityFilter === sev}
                         className={`chip-btn ${severityFilter === sev ? 'active' : ''}`}
                         onClick={() => setSeverityFilter(sev)}
                       >
@@ -1039,23 +1142,39 @@ function App() {
                       </button>
                     ))}
                   </div>
-                  <div className="issue-list">
-                    {filteredIssues.map((item) => (
-                      <article className={`issue-card ${item.severity.toLowerCase()}`} key={item.id}>
-                        <div className="issue-head">
-                          <div>
-                            <h4>{item.title}</h4>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                              {item.category} · {item.date}
+                  {filteredIssues.length === 0 ? (
+                    <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+                      <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
+                        No {severityFilter === 'ALL' ? '' : `${severityFilter} `}issues found in this dataset.
+                      </p>
+                      {severityFilter !== 'ALL' && (
+                        <button type="button" className="btn btn-sm" onClick={() => setSeverityFilter('ALL')}>
+                          Show all issues
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="issue-list">
+                      {filteredIssues.map((item) => (
+                        <article className={`issue-card ${item.severity.toLowerCase()}`} key={item.id}>
+                          <div className="issue-head">
+                            <div>
+                              <h4>
+                                <span className={`issue-dot ${item.severity.toLowerCase()}`} aria-hidden="true" />
+                                {item.title}
+                              </h4>
+                              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                                {item.category} · {item.date}
+                              </div>
                             </div>
+                            <span className={`pill ${item.severity.toLowerCase()}`}>{item.severity}</span>
                           </div>
-                          <span className={`pill ${item.severity.toLowerCase()}`}>{item.severity}</span>
-                        </div>
-                        <p className="issue-body"><strong>What we found:</strong> {item.evidence}</p>
-                        <p className="issue-handling"><strong>How we handled it:</strong> {item.handling}</p>
-                      </article>
-                    ))}
-                  </div>
+                          <p className="issue-body"><strong>What we found:</strong> {item.evidence}</p>
+                          <p className="issue-handling"><strong>How we handled it:</strong> {item.handling}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </section>
               )}
             </>
@@ -1064,7 +1183,7 @@ function App() {
         </main>
 
         <footer className="footer">
-          <span>FileSure — Company Story (MCA filings prototype)</span>
+          <span>FileSure — Company Story</span>
           <span>All figures shown come directly from the loaded JSON and should be verified against original filings.</span>
         </footer>
       </div>
@@ -1076,12 +1195,15 @@ function App() {
             <button
               key={tab.id}
               type="button"
+              aria-current={activeTab === tab.id ? 'page' : undefined}
               className={activeTab === tab.id ? 'active' : ''}
               onClick={() => setActiveTab(tab.id)}
             >
               <Icon size={19} />
               <span>{tab.shortLabel ?? tab.label}</span>
-              {tab.id === 'issues' && issueCount > 0 && <span className="mobile-badge">{issueCount}</span>}
+              {tab.id === 'issues' && actionableIssueCount > 0 && (
+                <span className="mobile-badge">{actionableIssueCount}</span>
+              )}
             </button>
           )
         })}
@@ -1089,11 +1211,18 @@ function App() {
 
       {drawerOpen && (
         <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}>
-          <div className="drawer" role="dialog" aria-modal="true" aria-label="Load filings JSON" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={drawerRef}
+            className="drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Load filings JSON"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="panel-head" style={{ marginBottom: 0 }}>
               <div>
-                <h3>Load filings JSON</h3>
-                <p>Upload a file, paste JSON, or test edge cases instantly.</p>
+                <h2>Load filings JSON</h2>
+                <p>Upload a .json file or paste JSON below. Everything stays in your browser.</p>
               </div>
               <button type="button" className="btn btn-sm" onClick={() => setDrawerOpen(false)} aria-label="Close">
                 <X size={16} />
@@ -1104,21 +1233,27 @@ function App() {
               <label className="btn btn-primary btn-sm">
                 <Upload size={14} />
                 Upload .json
-                <input type="file" accept=".json,application/json" hidden onChange={handleFileUpload} />
+                <input className="sr-only" type="file" accept=".json,application/json" onChange={handleFileUpload} />
               </label>
               <button type="button" className="btn btn-sm" onClick={resetToSample}>
                 Official Sample
               </button>
-              <button type="button" className="btn btn-sm" onClick={() => applyJson('')}>
-                Test Empty
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => applyJson('{ "company": "Broken", filings: [ }')}>
-                Test Broken JSON
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => applyJson(buildLongSampleJson())}>
-                Test Long (252 rows)
-              </button>
             </div>
+
+            <details className="dev-presets">
+              <summary>Test edge cases (empty, broken, very long)</summary>
+              <div className="preset-row">
+                <button type="button" className="btn btn-sm" onClick={() => applyJson('')}>
+                  Test Empty
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => applyJson('{ "company": "Broken", filings: [ }')}>
+                  Test Broken JSON
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => applyJson(buildLongSampleJson())}>
+                  Test Long (252 rows)
+                </button>
+              </div>
+            </details>
 
             <textarea
               aria-label="Filings JSON input"

@@ -10,7 +10,7 @@
   color: #e2e8f0;
   position: fixed;
   inset: 0 auto 0 0;
-  padding: 24px 16px;
+  padding: 0 16px 24px;
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -20,7 +20,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 8px 28px;
+  height: 64px;
+  margin-bottom: 16px;
+  padding: 0;
 }
 
 .brand-mark {
@@ -52,8 +54,8 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #64748b;
-  padding: 0 12px 8px;
+  color: #94a3b8;
+  padding: 0 0 8px;
   text-transform: uppercase;
 }
 
@@ -87,12 +89,12 @@
 .nav-item.active {
   background: var(--navy-soft);
   color: #fff;
-  box-shadow: inset 3px 0 0 #60a5fa;
+  font-weight: 600;
 }
 
 .nav-badge {
   margin-left: auto;
-  background: #ea580c;
+  background: var(--badge-bg);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -154,8 +156,19 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--text);
+  min-width: 0;
+}
+
+.mobile-company {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
 }
 
 .breadcrumb {
@@ -195,6 +208,11 @@
   color: var(--text-muted);
 }
 
+.search-wrap:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
 .search-wrap input {
   border: 0;
   background: transparent;
@@ -232,7 +250,12 @@
 }
 
 .btn-primary:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover);
+}
+
+.btn:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn-icon {
@@ -275,6 +298,8 @@
   margin-bottom: 16px;
 }
 
+.panel-head h1,
+.panel-head h2,
 .panel-head h3 {
   font-size: 16px;
   font-weight: 700;
@@ -304,7 +329,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--primary-text);
   margin-bottom: 8px;
 }
 
@@ -469,7 +494,7 @@
 
 .toggle-btn.active {
   background: var(--surface);
-  color: var(--primary);
+  color: var(--primary-text);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -691,15 +716,28 @@
 
 .issue-card {
   border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
   border-radius: 10px;
   padding: 14px 16px;
   background: var(--surface);
 }
 
-.issue-card.high { border-left-color: var(--danger); }
-.issue-card.medium { border-left-color: #d97706; }
-.issue-card.info { border-left-color: var(--primary); }
+.issue-card.high { border-color: var(--danger-border); }
+.issue-card.medium { border-color: var(--warning-border); }
+.issue-card.info { border-color: var(--info-border); }
+
+.issue-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.issue-dot.high { background: var(--danger); }
+.issue-dot.medium { background: var(--warning); }
+.issue-dot.info { background: var(--primary); }
 
 .issue-head {
   display: flex;
@@ -779,7 +817,7 @@ tr:last-child td {
 }
 
 tr.superseded td {
-  opacity: 0.65;
+  color: var(--text-muted);
   background: var(--surface-muted);
 }
 
@@ -883,12 +921,39 @@ tr.superseded td {
   gap: 8px;
 }
 
+.note-text {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dev-presets {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--surface-muted);
+}
+
+.dev-presets summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.dev-presets .preset-row {
+  margin-top: 10px;
+}
+
 /* MOBILE BOTTOM NAV */
 .mobile-nav {
   display: none;
   position: fixed;
   inset: auto 0 0 0;
-  height: 64px;
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
   border-top: 1px solid var(--border);
   z-index: 25;
@@ -907,17 +972,18 @@ tr.superseded td {
   font-weight: 600;
   color: var(--text-muted);
   position: relative;
+  min-height: 44px;
 }
 
 .mobile-nav button.active {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .mobile-badge {
   position: absolute;
   top: 7px;
   right: calc(50% - 19px);
-  background: #ea580c;
+  background: var(--badge-bg);
   color: #fff;
   font-size: 10px;
   padding: 0 5px;
@@ -941,7 +1007,26 @@ tr.superseded td {
   }
   .main {
     margin-left: 0;
-    padding-bottom: 68px;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .btn,
+  .btn-sm,
+  .chip-btn,
+  .toggle-btn {
+    min-height: 44px;
+  }
+  .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .checkbox-label {
+    min-height: 44px;
+    padding: 0 4px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
   .mobile-brand {
     display: inline-flex;
