@@ -155,7 +155,7 @@
   gap: 8px;
   font-weight: 700;
   font-size: 16px;
-  color: var(--navy);
+  color: var(--text);
 }
 
 .breadcrumb {
@@ -235,6 +235,11 @@
   background: #1d4ed8;
 }
 
+.btn-icon {
+  width: 36px;
+  padding: 0;
+}
+
 .btn-sm {
   height: 30px;
   padding: 0 10px;
@@ -284,7 +289,7 @@
 
 /* HERO */
 .hero {
-  background: linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%);
+  background: var(--hero-bg);
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 24px;
@@ -377,15 +382,15 @@
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.5;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--warning-border);
   background: var(--warning-soft);
-  color: #78350f;
+  color: var(--warning-text);
 }
 
 .notice-bar.info {
-  border-color: #bfdbfe;
+  border-color: var(--info-border);
   background: var(--primary-soft);
-  color: #1e3a8a;
+  color: var(--info-text);
 }
 
 /* KPI GRID */
@@ -481,13 +486,14 @@
 }
 
 .chart-tooltip {
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.5;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   max-width: 240px;
 }
 
@@ -545,7 +551,7 @@
 .year-label {
   font-size: 13px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--text);
 }
 
 .year-label span {
@@ -609,25 +615,25 @@
 .pill.high {
   background: var(--danger-soft);
   color: var(--danger);
-  border-color: #fecaca;
+  border-color: var(--danger-border);
 }
 
 .pill.medium {
   background: var(--warning-soft);
   color: var(--warning);
-  border-color: #fde68a;
+  border-color: var(--warning-border);
 }
 
 .pill.info {
   background: var(--primary-soft);
   color: var(--primary);
-  border-color: #bfdbfe;
+  border-color: var(--info-border);
 }
 
 .pill.good {
   background: var(--success-soft);
   color: var(--success);
-  border-color: #a7f3d0;
+  border-color: var(--success-border);
 }
 
 /* ISSUES */
@@ -651,8 +657,8 @@
 }
 
 .chip-btn.active {
-  background: var(--navy);
-  border-color: var(--navy);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
 }
 

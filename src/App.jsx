@@ -7,9 +7,11 @@ import {
   ChevronRight,
   FileText,
   IndianRupee,
+  Moon,
   RotateCcw,
   Search,
   ShieldCheck,
+  Sun,
   TrendingUp,
   Upload,
   Users,
@@ -161,7 +163,18 @@ function ProfitTooltip({ active, payload, label }) {
   )
 }
 
+function getInitialTheme() {
+  try {
+    const saved = window.localStorage.getItem('filesure-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // Ignore storage access errors in restricted browsing contexts.
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
 function App() {
+  const [theme, setTheme] = useState(getInitialTheme)
   const [activeTab, setActiveTab] = useState('overview')
   const [rawJson, setRawJson] = useState('')
   const [sampleJson, setSampleJson] = useState('')
@@ -175,6 +188,15 @@ function App() {
   const [severityFilter, setSeverityFilter] = useState('ALL')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [draftJson, setDraftJson] = useState('')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      window.localStorage.setItem('filesure-theme', theme)
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts.
+    }
+  }, [theme])
 
   useEffect(() => {
     let active = true
@@ -381,6 +403,15 @@ function App() {
                 />
               </label>
             )}
+            <button
+              type="button"
+              className="btn btn-icon"
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             <button type="button" className="btn" onClick={openDataDrawer}>
               <Upload size={15} />
               <span>Load JSON</span>
@@ -594,9 +625,9 @@ function App() {
                                   <stop offset="100%" stopColor="#2563eb" stopOpacity={0.01} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                              <XAxis dataKey="fy" padding={{ left: 6, right: 12 }} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={48} />
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? '#25344f' : '#e2e8f0'} />
+                              <XAxis dataKey="fy" padding={{ left: 6, right: 12 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
+                              <YAxis tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={48} />
                               <Tooltip content={<RevenueTooltip />} />
                               <Area
                                 type="monotone"
@@ -623,9 +654,9 @@ function App() {
                         <div className="chart-box">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={chartData} margin={{ top: 10, right: 18, left: 4, bottom: 4 }}>
-                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                              <XAxis dataKey="fy" padding={{ left: 4, right: 8 }} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={44} />
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? '#25344f' : '#e2e8f0'} />
+                              <XAxis dataKey="fy" padding={{ left: 4, right: 8 }} tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
+                              <YAxis tick={{ fontSize: 11, fill: theme === 'dark' ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={44} />
                               <ReferenceLine y={0} stroke="#94a3b8" />
                               <Tooltip content={<ProfitTooltip />} />
                               <Bar dataKey="displayProfit" radius={[4, 4, 0, 0]}>
@@ -680,7 +711,7 @@ function App() {
                               <div>
                                 <div className="year-metrics tabular">
                                   {rev === null ? (
-                                    <span style={{ color: '#64748b', fontWeight: 500 }}>No accounts supplied</span>
+                                    <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>No accounts supplied</span>
                                   ) : (
                                     <>
                                       <span>Rev: {formatLakhsExact(rev)}</span>
@@ -820,7 +851,7 @@ function App() {
                               {r.filingId ? (
                                 <>
                                   <strong>{r.filingId}</strong>
-                                  <div style={{ fontSize: 11, color: '#64748b' }}>{r.filedDate}</div>
+                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{r.filedDate}</div>
                                 </>
                               ) : (
                                 '—'
@@ -902,7 +933,7 @@ function App() {
                   </div>
 
                   {filteredFilings.length === 0 ? (
-                    <p style={{ color: '#64748b', fontSize: 14, padding: '20px 0' }}>
+                    <p style={{ color: 'var(--text-muted)', fontSize: 14, padding: '20px 0' }}>
                       No filings match your search or filter.
                     </p>
                   ) : (
@@ -948,7 +979,7 @@ function App() {
                                   {f.form.toLowerCase() === 'incorporation' && (
                                     <span>Capital {formatInr(f.raw.capital_inr)}</span>
                                   )}
-                                  {f.note && <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>{f.note}</div>}
+                                  {f.note && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>{f.note}</div>}
                                 </td>
                                 <td className="nowrap">
                                   {f.status === 'superseded' ? (
@@ -1006,7 +1037,7 @@ function App() {
                         <div className="issue-head">
                           <div>
                             <h4>{item.title}</h4>
-                            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                               {item.category} · {item.date}
                             </div>
                           </div>
