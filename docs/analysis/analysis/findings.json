@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "ee1d3241449c80bdebf57c9134739610f830594a",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/AryanSing0001/Filesure.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "snapshotId": "fef6c3110c1dcb34b6f84248484ed8b72b7fa718acf0178c022fb9add6f28db4"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 2,
+    "info": 1,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 32,
+    "configDigest": "84c732a1362d2dc09714b5416b0a47b9ea8b8f9c6cfe5e33473d4b4868eb4aac",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "tsProjects": [
+      {
+        "config": null,
+        "optionsDigest": "9167281fd736d5b33fbf5d47ebaf96e43bc05c1e45b269faf80a3020c23a13fd",
+        "files": [
+          "eslint.config.js",
+          "src/App.jsx",
+          "src/lib/filingsEngine.js",
+          "src/lib/filingsEngine.test.js",
+          "src/main.jsx",
+          "vite.config.js"
+        ],
+        "members": [
+          "eslint.config.js",
+          "src/App.jsx",
+          "src/lib/filingsEngine.js",
+          "src/lib/filingsEngine.test.js",
+          "src/main.jsx",
+          "vite.config.js"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      }
+    ],
+    "tsSdks": [
+      {
+        "version": "5.9.3",
+        "source": "bundled",
+        "status": "fallback",
+        "packagePath": null
+      }
+    ],
+    "coverage": {
+      "files": 5,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-4ff333521f1d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "App in src/App.jsx has cyclomatic complexity 129 (941 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/App.jsx",
+        "function": "App",
+        "line": 164,
+        "endLine": 1104
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 129,
+        "nesting": 1,
+        "deepestLine": 183,
+        "length": 941
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/App.jsx"
+        ],
+        "lines": [
+          164,
+          1104
+        ],
+        "sha256": "8e43bf571308a29912e4545ae1f53eb573af4190bfb055dee360a8f15c44a385"
+      }
+    },
+    {
+      "id": "COMP-06e5cc6b4db4",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "analyzeFilingsData in src/lib/filingsEngine.js has cyclomatic complexity 196 (691 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/lib/filingsEngine.js",
+        "function": "analyzeFilingsData",
+        "line": 258,
+        "endLine": 948
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 196,
+        "nesting": 4,
+        "deepestLine": 392,
+        "length": 691
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/lib/filingsEngine.js"
+        ],
+        "lines": [
+          258,
+          948
+        ],
+        "sha256": "da6be6b92b7de30a350b0c60cd9b5403064da190b8254399a94a43532364c26b"
+      }
+    },
+    {
+      "id": "COMP-9f7b83d65fc5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "buildRecordFingerprint in src/lib/filingsEngine.js has cyclomatic complexity 15 (17 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/lib/filingsEngine.js",
+        "function": "buildRecordFingerprint",
+        "line": 169,
+        "endLine": 185
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 0,
+        "deepestLine": 169,
+        "length": 17
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/lib/filingsEngine.js"
+        ],
+        "lines": [
+          169,
+          185
+        ],
+        "sha256": "33ae9ab171e9c88dedd954fbee6e3813c79f8c28227f64dbac0184dd084afc4e"
+      }
+    }
+  ]
+}

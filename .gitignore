@@ -18,3 +18,10 @@ Thumbs.db
 
 # Antigravity personal overrides
 .antigravity/settings.local.json
+
+# Archify local verification receipts (contain local machine paths)
+docs/*.json
+docs/analysis/*.json
+docs/analysis/analysis/raw-facts.json
+docs/analysis/analysis/view-context.json
+docs/analysis/analysis/verification-owner.json

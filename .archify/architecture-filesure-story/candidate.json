@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "FileSure Company Story — Architecture & Decisions",
+    "locale": "en",
+    "output": "docs/filesure-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/AryanSing0001/Filesure",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "ee1d3241449c80bdebf57c9134739610f830594a"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4
+  },
+  "components": [
+    {
+      "id": "sampleJson",
+      "type": "database",
+      "icon": "doc",
+      "label": "Sample JSON",
+      "sublabel": "public/data/filings.json",
+      "row": 0,
+      "col": 0,
+      "explanation": "WHY: Replaced hardcoded React arrays with fetch('./data/filings.json') using a relative path.\nRESULT: The page genuinely parses live MCA data on load and works under any hosting subpath (GitHub Pages /Filesure/, Vercel, or Netlify) without config changes.",
+      "detail": "19 raw MCA filing records for Tarangini Packaging Private Limited served statically from dist/data/filings.json.",
+      "sources": [{ "path": "src/App.jsx", "line": 170, "end_line": 188, "label": "Default dataset fetch" }]
+    },
+    {
+      "id": "userUpload",
+      "type": "external",
+      "icon": "upload",
+      "label": "Upload / Paste JSON",
+      "sublabel": "5 MB pre-read guard",
+      "row": 1,
+      "col": 0,
+      "explanation": "WHY: FileSure grades empty, wrong, and very long inputs. Added a file.size > 5 MB check before FileReader.readAsText runs.\nRESULT: Users and reviewers can drop any JSON file (or click Empty / Broken / 252-row presets) while oversized files fail fast without spiking browser memory.",
+      "detail": "Data stays 100% in browser memory with zero network uploads. Includes Empty, Broken JSON, and 252-row stress-test presets.",
+      "sources": [{ "path": "src/App.jsx", "line": 230, "end_line": 255, "label": "handleFileUpload guard" }]
+    },
+    {
+      "id": "validator",
+      "type": "security",
+      "icon": "lock",
+      "label": "Input & FY Guard",
+      "sublabel": "Schema, dates & 100-yr cap",
+      "row": 0,
+      "col": 1,
+      "explanation": "WHY: Untrusted JSON can contain invalid dates (Feb 30), wrong shapes, or extreme FY ranges (0000-01 to 9999-00) that would freeze the tab.\nRESULT: Strictly rejects invalid JSON/schemas, skips bad rows without crashing valid ones, validates real calendar dates, and caps FY loops at 100 years.",
+      "detail": "Single trust boundary entry point: analyzeFilingsJson(). Also guards against non-primitive fields and empty filings arrays.",
+      "sources": [{ "path": "src/lib/filingsEngine.js", "line": 180, "end_line": 255, "label": "Input validation" }]
+    },
+    {
+      "id": "normalizer",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Normalize & Dedupe",
+      "sublabel": "Dates, units, S1081 & S1171",
+      "row": 1,
+      "col": 1,
+      "explanation": "WHY: Raw MCA filings mix YYYY-MM-DD with DD/MM/YYYY, mix rupees/lakhs/crores, repeat S1081, arrive out of order, and revise FY 2021-22 (S1166 -> S1171).\nRESULT: One clean chronological ledger in ₹ lakhs with zero double-counting, while keeping raw reported values and superseded filings intact for auditability.",
+      "detail": "Uses strict Object.hasOwn unit lookup (rupees /100,000, crores x100), normalized ISO fingerprints, and picks revised accounts over originals.",
+      "sources": [{ "path": "src/lib/filingsEngine.js", "line": 260, "end_line": 420, "label": "Normalization & dedupe" }]
+    },
+    {
+      "id": "analyzer",
+      "type": "backend",
+      "icon": "search",
+      "label": "Anomaly & Story Engine",
+      "sublabel": "11 checks + searchText",
+      "row": 2,
+      "col": 1,
+      "explanation": "WHY: Business owners and CAs need contradictions explained, not silently fixed—and search shouldn't run JSON.stringify() on every keystroke.\nRESULT: Dynamically flags all 11+ anomalies with evidence and 'How we handled it', builds the FY story + YoY %, and precomputes a 400-char lowercase searchText.",
+      "detail": "Detects FY 2023-24 x100 unit mislabel (margin proof 8.64% vs 8.46%/9.10%), S1190 loan date inversion, FY 2020-21 gap, stale shareholder count, and late filing.",
+      "sources": [{ "path": "src/lib/filingsEngine.js", "line": 465, "end_line": 680, "label": "Anomaly detection" }]
+    },
+    {
+      "id": "errorBoundary",
+      "type": "security",
+      "icon": "security",
+      "label": "ErrorBoundary & safeText",
+      "sublabel": "Blocks render crashes",
+      "row": 0,
+      "col": 2,
+      "explanation": "WHY: Rendering raw JSON objects or arrays as React children (e.g. lender: {a:1}) throws a fatal runtime error and white-screens the whole app.\nRESULT: safeText() strips non-primitives before rendering and ErrorBoundary catches unexpected exceptions with a friendly Reset to Sample card.",
+      "detail": "No dangerouslySetInnerHTML, innerHTML, eval, or localStorage—React JSX escaping blocks classic XSS across all untrusted JSON strings.",
+      "sources": [{ "path": "src/App.jsx", "line": 45, "end_line": 85, "label": "ErrorBoundary component" }]
+    },
+    {
+      "id": "appState",
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "App Shell & Views",
+      "sublabel": "4 tabs + mobile nav",
+      "row": 1,
+      "col": 2,
+      "explanation": "WHY: Avoided Redux/Router bloat (ponytail principle) while giving desktop and 390px phone users fast navigation and bounded lists.\nRESULT: Plain React state powers Overview, Financials, paginated Filings (25/page), Data Issues, and an 8-event/FY Overview cap (252-row height cut from 22,419px to 2,718px).",
+      "detail": "Desktop fixed navy sidebar (>900px) swaps cleanly to a sticky 4-tab bottom navigation bar on phones with zero horizontal overflow.",
+      "sources": [{ "path": "src/App.jsx", "line": 140, "end_line": 225, "label": "State & filtering" }]
+    },
+    {
+      "id": "charts",
+      "type": "frontend",
+      "icon": "chart",
+      "label": "Charts & Unit Toggle",
+      "sublabel": "As filed vs FY 23-24 Cr",
+      "row": 2,
+      "col": 2,
+      "explanation": "WHY: Never silently mutate FY 2023-24 (S1239) from ₹8.91 L to ₹891 L—readers must see both the official record and the suspected crores hypothesis.\nRESULT: Defaults to 'As filed' (amber bar) with a one-click toggle to 'If FY 23-24 = Cr', red loss bars, explicit FY 2020-21 gap (connectNulls=false), and padded ticks.",
+      "detail": "Built with Recharts AreaChart & BarChart inside ResponsiveContainer with custom tooltips and unclipped 2024-25 labels on desktop and mobile.",
+      "sources": [{ "path": "src/App.jsx", "line": 530, "end_line": 625, "label": "Charts & toggle" }]
+    },
+    {
+      "id": "tests",
+      "type": "backend",
+      "icon": "tool",
+      "label": "node:test & ESLint",
+      "sublabel": "15 tests, zero extra deps",
+      "row": 0,
+      "col": 3,
+      "explanation": "WHY: Pure engine logic needs fast regression tests without bloating node_modules with Jest/Vitest.\nRESULT: Built-in node:test runs 15 assertions in <100ms covering every Tarangini anomaly, malformed rows, FY span cap, and safeText sanitization.",
+      "detail": "Covers ISO/DD-MM-YYYY strictness, unit conversions, S1081 dedupe, S1171 revision, S1239 hypothesis, empty/broken/long JSON, and DoS caps.",
+      "sources": [{ "path": "src/lib/filingsEngine.test.js", "line": 1, "end_line": 180, "label": "Unit tests" }]
+    },
+    {
+      "id": "ghActions",
+      "type": "cloud",
+      "icon": "server",
+      "label": "GitHub Actions",
+      "sublabel": "CI gate before deploy",
+      "row": 1,
+      "col": 3,
+      "explanation": "WHY: GitHub Pages default 'Deploy from branch' served raw unbuilt /src/main.jsx, causing a blank white page.\nRESULT: Every push to main runs npm ci -> npm test -> npm run build automatically, blocking broken code before uploading the compiled dist/ artifact.",
+      "detail": "Defined in .github/workflows/deploy.yml using Node 22 and actions/deploy-pages@v4.",
+      "sources": [{ "path": ".github/workflows/deploy.yml", "line": 1, "end_line": 53, "label": "Pages workflow" }]
+    },
+    {
+      "id": "ghPages",
+      "type": "cloud",
+      "icon": "globe",
+      "label": "GitHub Pages",
+      "sublabel": "Static dist/, base: './'",
+      "row": 2,
+      "col": 3,
+      "explanation": "WHY: FileSure requires a free, public live link with no sign-in.\nRESULT: Serves the compiled SPA and ./data/filings.json globally over HTTPS at aryansing0001.github.io/Filesure/ with zero backend cost or runtime failures.",
+      "detail": "vite.config.js sets base: './' so relative assets work identically on GitHub Pages subpaths, Vercel, or Netlify.",
+      "sources": [{ "path": "vite.config.js", "line": 1, "end_line": 8, "label": "Relative base config" }]
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "engineRegion",
+      "kind": "security-group",
+      "label": "Pure Data Engine (Zero React)",
+      "wraps": ["validator", "normalizer", "analyzer"]
+    },
+    {
+      "id": "uiRegion",
+      "kind": "region",
+      "label": "React Presentation Layer",
+      "wraps": ["errorBoundary", "appState", "charts"]
+    },
+    {
+      "id": "cicdRegion",
+      "kind": "region",
+      "label": "Verification & Hosting",
+      "wraps": ["tests", "ghActions", "ghPages"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "fetchSample",
+      "from": "sampleJson",
+      "to": "validator",
+      "label": "Fetch default JSON",
+      "variant": "emphasis",
+      "detail": "Loads ./data/filings.json on first visit with zero sign-in."
+    },
+    {
+      "id": "uploadInput",
+      "from": "userUpload",
+      "to": "validator",
+      "label": "Custom file / paste",
+      "variant": "security",
+      "detail": "Checks file.size <= 5 MB before FileReader.readAsText runs."
+    },
+    {
+      "id": "toNormalize",
+      "from": "validator",
+      "to": "normalizer",
+      "label": "Valid rows only",
+      "variant": "emphasis",
+      "detail": "Malformed rows are isolated into issues instead of polluting charts."
+    },
+    {
+      "id": "toAnalyze",
+      "from": "normalizer",
+      "to": "analyzer",
+      "label": "Sorted FY series",
+      "variant": "emphasis",
+      "detail": "Normalized to ₹ lakhs, deduped, revised accounts resolved."
+    },
+    {
+      "id": "toBoundary",
+      "from": "analyzer",
+      "to": "errorBoundary",
+      "label": "Analysis result",
+      "variant": "emphasis",
+      "detail": "Passes immutable structured result + issues to React safely."
+    },
+    {
+      "id": "toState",
+      "from": "errorBoundary",
+      "to": "appState",
+      "label": "Guarded render",
+      "detail": "Catches unexpected render faults with Reset to Sample fallback."
+    },
+    {
+      "id": "toCharts",
+      "from": "appState",
+      "to": "charts",
+      "label": "FY series & toggle",
+      "detail": "Switches cleanly between As filed and hypothetical FY 23-24 Cr."
+    },
+    {
+      "id": "testEngine",
+      "from": "tests",
+      "to": "ghActions",
+      "label": "Pass 15 unit tests",
+      "variant": "dashed",
+      "detail": "CI runs node:test against filingsEngine.js before building dist/."
+    },
+    {
+      "id": "deployDist",
+      "from": "ghActions",
+      "to": "ghPages",
+      "label": "Publish dist/",
+      "variant": "emphasis",
+      "detail": "Uploads built static bundle so GitHub Pages never serves raw JSX."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Why client-side & zero new deps",
+      "items": [
+        "No backend, auth, or database means uploaded filings never leave the browser and nothing can go down.",
+        "Built-in node:test and plain React state kept dependencies minimal and fast (build ~1s, tests <100ms)."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Data integrity principle",
+      "items": [
+        "Contradictions (FY 2023-24 unit error S1239 and loan inversion S1190) are never silently rewritten.",
+        "Default charts always show official reported figures; the crores hypothesis is an opt-in comparison toggle."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Click any block for decisions",
+      "items": [
+        "Every component and arrow includes verified source lines and a WHY / RESULT explanation.",
+        "Built for both walkthrough explanations and live interview changes."
+      ]
+    }
+  ]
+}

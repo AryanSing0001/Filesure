@@ -18,6 +18,12 @@ Turns raw Indian MCA company filings JSON into a clear, mobile-first **one-minut
 - **Edge-Case & Safety Hardening:** Handles empty input, invalid JSON, wrong schema, malformed rows, non-primitive raw JSON values (`safeText()` + React `ErrorBoundary`), FY span DoS cap (`MAX_FY_SPAN = 100`), pre-read `5 MB` file-size guard, precomputed search text, and paginated long datasets.
 - **Laptop + Phone UX:** Desktop sidebar + sticky mobile bottom navigation (`<= 900px`), responsive tables, crisp tabular numbers, color-coded profit (green) vs loss (red) bars.
 
+## Architecture & Diagnosis
+- **Interactive Architecture Diagram (click any block/arrow for WHY / RESULT + source lines):** [`docs/filesure-architecture.html`](docs/filesure-architecture.html)
+- **Architecture Diagnosis Workbench (component findings, radial map, 3D dependency view):** [`docs/analysis/analysis/repo.analysis.html`](docs/analysis/analysis/repo.analysis.html)
+- **Editable diagram spec:** [`.archify/architecture-filesure-story/candidate.json`](.archify/architecture-filesure-story/candidate.json)
+- *Static analysis summary:* **0 errors, 0 import cycles, 0 parse errors**; 2 maintenance warnings (`analyzeFilingsData` and `App` are large single functions kept together intentionally for the 3-hour prototype, easy to split later).
+
 ## Run Locally
 ```bash
 npm install
