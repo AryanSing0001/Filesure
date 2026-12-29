@@ -1,0 +1,6 @@
+{
+  "project": "filesure-company-story",
+  "testCommand": "npm test",
+  "lintCommand": "npm run lint",
+  "buildCommand": "npm run build"
+}
