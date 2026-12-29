@@ -787,8 +787,8 @@ function App() {
                           View all ({analysis.counts.issues})
                         </button>
                       </div>
-                      <div className="issue-list">
-                        {analysis.issues.slice(0, 4).map((item) => (
+                      <div className="issue-list issues-preview-list">
+                        {analysis.issues.slice(0, 6).map((item) => (
                           <article className={`issue-card ${item.severity.toLowerCase()}`} key={item.id}>
                             <div className="issue-head">
                               <h4>{item.title}</h4>
@@ -799,6 +799,14 @@ function App() {
                           </article>
                         ))}
                       </div>
+                      {analysis.counts.issues > 6 && (
+                        <div className="panel-foot-cta">
+                          <span>+ {analysis.counts.issues - 6} more audit notes</span>
+                          <button type="button" className="btn btn-sm" onClick={() => setActiveTab('issues')}>
+                            Inspect all ({analysis.counts.issues})
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </section>
                 </>

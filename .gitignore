@@ -18,6 +18,7 @@ Thumbs.db
 
 # Antigravity personal overrides
 .antigravity/settings.local.json
+.impeccable/config.local.json
 
 # Archify local verification receipts (contain local machine paths)
 docs/*.json
